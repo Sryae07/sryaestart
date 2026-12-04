@@ -22,6 +22,15 @@
   var camYaw = 0.0, camPitch = PITCH, camDolly = 0;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* 只含「圣诞快乐呀冬冬 + MERRYCHRISTMAS」的思源宋体 Light 子集（3.8 KB），保证各机型一致的高级感 */
+  var GREET_FONT = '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';
+  var greetReady = false;
+  try {
+    var ff = new FontFace('XmasSerif', 'url(data:font/woff2;base64,' + GREET_FONT + ')');
+    document.fonts.add(ff);
+    ff.load().then(function () { greetReady = true; }).catch(function () {});
+  } catch (e) { /* 老浏览器：退回系统衬线字体 */ }
+
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function gauss() {
@@ -581,48 +590,75 @@
     if (appear <= 0.001) return;
     var small = W < 560;
 
-    // 左下角签名
-    var fs = Math.max(16, Math.min(W * 0.042, 44));
+    // 左下角签名（细衬线斜体，比手写体克制）
+    var fs = Math.max(15, Math.min(W * 0.036, 34));
     ctx.save();
-    ctx.globalAlpha = appear * 0.95;
+    ctx.globalAlpha = appear * 0.8;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
-    ctx.font = 'italic ' + fs + 'px "Monotype Corsiva","Segoe Script","Brush Script MT","Snell Roundhand",cursive';
-    ctx.shadowColor = 'rgba(255,150,205,0.75)';
-    ctx.shadowBlur = 16;
-    ctx.fillStyle = 'rgba(255,255,255,0.95)';
-    ctx.fillText('a cong zhizuo', Math.round(W * (small ? 0.07 : 0.055)), Math.round(H * (small ? 0.80 : 0.62)));
+    ctx.font = 'italic 300 ' + fs + 'px Georgia, "Times New Roman", "Songti SC", serif';
+    ctx.shadowColor = 'rgba(255,170,205,0.5)';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = 'rgba(255,252,250,0.92)';
+    ctx.fillText('a cong zhizuo', Math.round(W * (small ? 0.075 : 0.055)), Math.round(H * (small ? 0.80 : 0.62)));
     ctx.restore();
 
-    // 最底下：圣诞快乐呀冬冬（粉色）
-    var big = Math.round(clamp(H * (small ? 0.072 : 0.078), 24, 92));
+    // 底部祝福：思源宋 Light + 大字距 + 香槟→玫瑰渐变
     var txt = '圣诞快乐呀冬冬';
-    var fam = '"STXingkai","华文行楷","KaiTi","楷体","Microsoft YaHei",serif';
+    var fam = (greetReady ? 'XmasSerif, ' : '') + '"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",serif';
+    var big = clamp(H * (small ? 0.070 : 0.075), small ? 26 : 34, small ? 56 : 72);
+    var track = big * 0.30;
+    var maxW = W * (small ? 0.84 : 0.72);
+    var widths = [], sum = 0, i;
+    ctx.font = '300 ' + big + 'px ' + fam;
+    for (i = 0; i < txt.length; i++) { widths[i] = ctx.measureText(txt[i]).width; sum += widths[i]; }
+    var total = sum + track * (txt.length - 1);
+    if (total > maxW) {
+      var k = maxW / total;
+      big *= k; track *= k;
+      ctx.font = '300 ' + big + 'px ' + fam;
+      sum = 0;
+      for (i = 0; i < txt.length; i++) { widths[i] = ctx.measureText(txt[i]).width; sum += widths[i]; }
+      total = sum + track * (txt.length - 1);
+    }
+    var ty = Math.round(H - clamp(H * (small ? 0.135 : 0.115), 82, 156));
     ctx.save();
     ctx.globalAlpha = appear;
-    ctx.textAlign = 'center';
+    ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
-    ctx.font = '600 ' + big + 'px ' + fam;
-    var tw = ctx.measureText(txt).width;
-    var maxW = W * (small ? 0.92 : 0.78);
-    if (tw > maxW) {
-      big = Math.max(16, Math.floor(big * maxW / tw));
-      ctx.font = '600 ' + big + 'px ' + fam;
-    }
-    var ty = Math.round(H - clamp(H * (small ? 0.085 : 0.07), 44, 96));
-    var pg = ctx.createLinearGradient(0, ty - big * 1.1, 0, ty + big * 0.28);
-    pg.addColorStop(0, '#ffd9ec');
-    pg.addColorStop(0.45, '#ff9dd0');
-    pg.addColorStop(1, '#ff5fa8');
-    ctx.shadowColor = 'rgba(255,95,168,0.85)';
+    ctx.font = '300 ' + big + 'px ' + fam;
+    var pg = ctx.createLinearGradient(0, ty - big * 1.0, 0, ty + big * 0.34);
+    pg.addColorStop(0, '#fffaf6');
+    pg.addColorStop(0.46, '#ffe2cb');
+    pg.addColorStop(1, '#ffb7d6');
+    ctx.shadowColor = 'rgba(255,168,206,0.55)';
     ctx.shadowBlur = Math.round(big * 0.55);
     ctx.fillStyle = pg;
-    ctx.fillText(txt, W * 0.5, ty);
+    var x = W * 0.5 - total / 2;
+    for (i = 0; i < txt.length; i++) { ctx.fillText(txt[i], x, ty); x += widths[i] + track; }
+    // 顶部一线高光，做出“压印”质感
     ctx.shadowBlur = 0;
     ctx.shadowColor = 'transparent';
-    ctx.globalAlpha = appear * 0.55;
+    ctx.globalAlpha = appear * 0.42;
     ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    ctx.fillText(txt, W * 0.5, ty - 1);
+    x = W * 0.5 - total / 2;
+    for (i = 0; i < txt.length; i++) { ctx.fillText(txt[i], x, ty - big * 0.012); x += widths[i] + track; }
+
+    // 拉丁副行：M E R R Y  C H R I S T M A S
+    var ls = Math.max(small ? 9 : 11, big * 0.235);
+    var ltr = ls * 1.55;
+    ctx.font = '300 ' + ls + 'px ' + fam;
+    var cap = 'MERRY CHRISTMAS';
+    var cw = [], csum = 0;
+    for (i = 0; i < cap.length; i++) { cw[i] = ctx.measureText(cap[i]).width; csum += cw[i]; }
+    var ctot = csum + ltr * (cap.length - 1);
+    if (ctot > W * 0.86) { var ck = W * 0.86 / ctot; ls *= ck; ltr *= ck; ctx.font = '300 ' + ls + 'px ' + fam; }
+    ctx.globalAlpha = appear * 0.7;
+    ctx.fillStyle = '#f8e9df';
+    ctx.shadowColor = 'rgba(255,175,210,0.4)';
+    ctx.shadowBlur = Math.round(ls * 1.1);
+    x = W * 0.5 - ctot / 2;
+    for (i = 0; i < cap.length; i++) { ctx.fillText(cap[i], x, ty + big * 0.92); x += cw[i] + ltr; }
     ctx.restore();
   }
 
