@@ -598,7 +598,7 @@
     var big = clamp(W * (small ? 0.062 : 0.042), 20, 52);
     var txt = 'MERRY CHRISTMAS';
     var tr = big * 0.28;
-    var maxW = W * (small ? 0.86 : 0.62);
+    var maxW = W * (small ? 0.80 : 0.62);
 
     ctx.save();
     ctx.textAlign = 'left';
@@ -621,10 +621,16 @@
     ctx.fillStyle = grad;
     fillTracked(txt, W / 2, y, tr);
 
-    var sub = '圣 诞 快 乐';
-    var sb = Math.max(9, big * 0.34);
-    var st = sb * 0.42;
+    var sub = '圣诞快乐呀冬冬';
+    var sb = Math.max(12, big * 0.42);
+    var st = sb * 0.32;
     ctx.font = '300 ' + sb + 'px ' + fam;
+    var sw = trackedWidth(sub, st);
+    if (sw > maxW * 0.92) {
+      var ks = (maxW * 0.92) / sw;
+      sb *= ks; st *= ks;
+      ctx.font = '300 ' + sb + 'px ' + fam;
+    }
     ctx.globalAlpha = alpha * 0.62;
     ctx.shadowBlur = sb * 1.6;
     ctx.shadowColor = 'rgba(255,120,190,0.45)';
