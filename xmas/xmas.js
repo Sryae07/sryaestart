@@ -200,6 +200,7 @@
     count = clamp(count, 6000, 60000);
     buildPoints(count);
     fitCamera();
+    buildOrnaments();
   }
 
   /* ---------------- 主循环 ---------------- */
@@ -319,6 +320,7 @@
     ctx.fillStyle = mg;
     ctx.fillRect(0, hy, W, H - hy);
 
+    drawOrnaments(ca, sa, cp, spp, camD, focal, cx, cy, H, time);
     drawSnow(dt, time, W, H);
 
     // 树顶星芒
@@ -432,6 +434,60 @@
     ctx.beginPath();
     ctx.ellipse(W * 0.5, gy, W * 0.46, H * 0.085, 0, 0, TAU);
     ctx.fill();
+  }
+
+  /* ---------------- 彩球（v2 专用） ---------------- */
+  var orn = [];
+  function buildOrnaments() {
+    orn.length = 0;
+    if (!V2) return;
+    var n = 42, colors = ['#ff6b6b', '#ffd166', '#6ee7b7', '#a78bfa', '#f472b6', '#ffffff', '#7dd3fc'];
+    for (var i = 0; i < n; i++) {
+      var h = Math.pow(0.06 + Math.random() * 0.88, 1.25);
+      var rr = Math.pow(1 - h, 1.1) * 3.05;
+      var br = Math.max(0, Math.sin((h * 5.8 + 0.15) * TAU));
+      rr *= 1 + 0.30 * br;
+      orn.push({
+        h: h,
+        y: TREE_HEIGHT * h + 0.2,
+        a: Math.random() * TAU,
+        rad: rr * (0.55 + Math.random() * 0.5),
+        c: colors[(Math.random() * colors.length) | 0],
+        s: 0.55 + Math.random() * 0.75
+      });
+    }
+  }
+
+  function drawOrnaments(ca, sa, cp, spp, camD, focal, cx, cy, H, time) {
+    if (!orn.length) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < orn.length; i++) {
+      var o = orn[i];
+      var ang = o.a + spin;
+      var x = Math.cos(ang) * o.rad, z = Math.sin(ang) * o.rad;
+      var xz = x * ca - z * sa, zz = x * sa + z * ca;
+      var yp = o.y * cp - zz * spp - CAM_HEIGHT;
+      var zp = o.y * spp + zz * cp + camD;
+      if (zp <= 1.2) continue;
+      var ff = focal / zp;
+      var sx2 = cx + xz * ff, sy2 = cy - yp * ff;
+      if (sx2 < -30 || sx2 > VW + 30 || sy2 < -30 || sy2 > VH + 30) continue;
+      var front = 0.55 + 0.45 * (zz / (o.rad + 0.001));
+      var r = Math.max(2.2, H * 0.0085 * o.s * (ff / focal * CAM_DIST / 13) * 1.6);
+      var tw = 0.72 + 0.28 * Math.sin(time * 2.2 + i * 1.7);
+      var g = ctx.createRadialGradient(sx2, sy2, 0, sx2, sy2, r * 3.4);
+      g.addColorStop(0, o.c);
+      g.addColorStop(0.28, hexA(o.c, 0.55 * front * tw));
+      g.addColorStop(1, hexA(o.c, 0));
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(sx2, sy2, r * 3.4, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.75 * front * tw).toFixed(2) + ')';
+      ctx.beginPath(); ctx.arc(sx2, sy2, r * 0.55, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
   }
 
   /* ---------------- 树顶星芒 ---------------- */
