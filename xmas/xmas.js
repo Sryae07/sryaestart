@@ -18,6 +18,7 @@
   var camFocal = 500, camCy = 450, camCx = 800;
 
   var spin = 0, last = 0, t0 = performance.now();
+  var introStart = 0, INTRO_MS = 2600, introP = 1;
   var camYaw = 0.0, camPitch = PITCH, camDolly = 0;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -59,15 +60,15 @@
       if (V2) {
         // 冷绿/青为主，螺旋偏金白，点缀红、暖金、冰蓝
         var pick = Math.random();
-        if (pick < 0.72) { rr = 90 + rnd(-20, 25); g = 205 + rnd(-25, 30); b = 170 + rnd(-25, 30); }
-        else if (pick < 0.90) { rr = 235 + rnd(0, 20); g = 226 + rnd(-10, 20); b = 190 + rnd(-20, 30); }
-        else if (pick < 0.97) { rr = 255; g = 110 + rnd(-25, 25); b = 95 + rnd(-20, 20); }
-        else { rr = 150; g = 225; b = 255; }
+        if (pick < 0.70) { rr = 255; g = 118 + rnd(-25, 30); b = 196 + rnd(-25, 30); }
+        else if (pick < 0.88) { rr = 255; g = 214 + rnd(-16, 18); b = 208 + rnd(-18, 22); }
+        else if (pick < 0.96) { rr = 214 + rnd(-20, 20); g = 120 + rnd(-20, 20); b = 255; }
+        else { rr = 170; g = 230; b = 255; }
       } else {
         rr = 255;
-        g = 155 + 90 * mid + rnd(-15, 20);
-        b = 185 + 70 * mid + rnd(-15, 35);
-        if (Math.random() < 0.08) { g = 255 - rnd(0, 35); b = 230 + rnd(0, 25); }
+        g = 96 + 66 * mid + rnd(-15, 25);
+        b = 158 + 62 * mid + rnd(-10, 40);
+        if (Math.random() < 0.09) { g = 245 - rnd(0, 30); b = 240 + rnd(0, 15); }
       }
       px[k] = Math.cos(ang) * r; py[k] = y; pz[k] = Math.sin(ang) * r;
       pr[k] = rr; pg[k] = g; pb[k] = b; k++;
@@ -85,10 +86,10 @@
       px[k] = Math.cos(ang) * r + rnd(-0.08, 0.08); py[k] = y2; pz[k] = Math.sin(ang) * r + rnd(-0.08, 0.08);
       if (V2) {
         var deep = rnd(0.55, 1.0);
-        pr[k] = 52 * deep + 20; pg[k] = 128 * deep + 38; pb[k] = 112 * deep + 34;
-        if (Math.random() < 0.04) { pr[k] = 235; pg[k] = 240; pb[k] = 255; }
+        pr[k] = 128 * deep + 42; pg[k] = 48 * deep + 24; pb[k] = 96 * deep + 42;
+        if (Math.random() < 0.05) { pr[k] = 245; pg[k] = 214; pb[k] = 232; }
       } else {
-        pr[k] = 150; pg[k] = rnd(105, 145); pb[k] = rnd(125, 165);
+        pr[k] = 168; pg[k] = rnd(96, 132); pb[k] = rnd(128, 168);
       }
       k++;
     }
@@ -157,8 +158,8 @@
       if (sy < minY) minY = sy; if (sy > maxY) maxY = sy;
     }
     var w = Math.max(0.001, maxX - minX), h = Math.max(0.001, maxY - minY);
-    var hf = (VW > VH * 1.35) ? 0.66 : 0.80;
-    var k = Math.min(hf * VH / h, 0.88 * VW / w);
+    var hf = (VW > VH * 1.35) ? 0.84 : 0.94;
+    var k = Math.min(hf * VH / h, 0.96 * VW / w);
     camFocal = k;
     camCy = (0.5 - hf * 0.5) * VH + 0.03 * VH - k * minY;
     camCx = VW * 0.5 - k * (minX + maxX) * 0.5;
@@ -207,7 +208,10 @@
   function frame(now) {
     var dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
     last = now;
+    if (!introStart) introStart = now;
     var time = (now - t0) / 1000;
+    var raw = reduce ? 1 : clamp((now - introStart) / INTRO_MS, 0, 1);
+    introP = 1 - Math.pow(1 - raw, 2.2);
 
     if (!reduce) {
       spin += dt * (V2 ? 0.20 : 0.27);
@@ -228,7 +232,7 @@
     var focal = camFocal * (camD / CAM_DIST);
     var cx = camCx + (VW * 0.5 - camCx) * 0.0;
     var cy = camCy;
-    var i, x, y, z, xz, zz, yp, zp, f, sx, sy, size, br, R, G, B, ix, iy, o, k1, k2;
+    var i, x, y, z, xz, zz, yp, zp, f, sx, sy, size, br, R, G, B, ix, iy, o, k1, k2, ripen, extra;
 
     for (i = 0; i < pn; i++) {
       x = px[i]; y = py[i]; z = pz[i];
@@ -238,6 +242,13 @@
       zp = y * spp + zz * cp + camD;
       yp -= CAM_HEIGHT;
       if (zp <= 0.1) continue;
+      if (introP < 0.999) {
+        var growTop = 0.2 + introP * 12.6;
+        if (y > growTop) continue;
+        ripen = (y - (growTop - 1.4)) / 1.4;
+        if (ripen > 0) { extra = 1 + 1.5 * ripen; }
+        else extra = 1;
+      } else extra = 1;
 
       f = focal / zp;
       sx = (cx + xz * f) * S;
@@ -255,7 +266,12 @@
         br *= 0.60 + 0.40 * clamp((zz / 4.6 + 1) * 0.5, 0, 1);
       }
 
-      var amp = V2 ? 0.34 : 0.26;
+      var amp = (V2 ? 0.34 : 0.26) * extra;
+      if ((i & 3) === 0) {
+        // 四分之一的粒子带轻微呼吸闪烁，层次更活
+        br *= 0.70 + 0.50 * Math.sin(time * 1.7 + i * 0.73);
+        if (br < 0.06) br = 0.06;
+      }
       R = pr[i] * br * amp;
       G = pg[i] * br * amp;
       B = pb[i] * br * amp;
@@ -297,7 +313,7 @@
     ctx.globalCompositeOperation = 'lighter';
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(off, 0, 0, BW, BH, 0, 0, W, H);
-    ctx.globalAlpha = V2 ? 0.30 : 0.16;
+    ctx.globalAlpha = (V2 ? 0.34 : 0.18) * (0.15 + 0.85 * introP);
     if ('filter' in ctx) ctx.filter = V2 ? 'blur(9px)' : 'blur(6px)';
     ctx.drawImage(off, 0, 0, BW, BH, 0, 0, W, H);
     if ('filter' in ctx) ctx.filter = 'none';
@@ -327,7 +343,10 @@
     var tYp = 12.25 * cp - CAM_HEIGHT;
     var tZp = 12.25 * spp + camD;
     var tf = focal / tZp;
-    drawStar(cx, cy - tYp * tf, Math.max(6, H * 0.0125), time);
+    if (introP > 0.82) {
+      var sp2 = (introP - 0.82) / 0.18;
+      drawStar(cx, cy - tYp * tf, Math.max(6, H * 0.0125) * (0.4 + 0.6 * sp2), time, sp2);
+    }
 
     drawText(W, H);
 
@@ -385,8 +404,8 @@
     a.clearRect(0, 0, aw, ah);
     a.globalCompositeOperation = 'lighter';
     var bands = V2
-      ? [[0.15, '#3ef2a8', 0.55], [0.25, '#8b7bff', 0.55], [0.33, '#22e6d0', 0.40]]
-      : [[0.17, '#42e8a0', 0.42], [0.27, '#7a7bff', 0.38]];
+      ? [[0.15, '#ff7ac8', 0.50], [0.25, '#a78bfa', 0.52], [0.33, '#5eead4', 0.30]]
+      : [[0.17, '#ff9ad5', 0.40], [0.27, '#9d8bff', 0.36]];
     for (var i = 0; i < bands.length; i++) {
       var b = bands[i], base = ah * b[0];
       var amp = ah * (0.05 + 0.028 * Math.sin(time * 0.3 + i * 1.3));
@@ -409,7 +428,7 @@
       a.stroke();
     }
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = V2 ? 0.85 : 0.55;
+    ctx.globalAlpha = (V2 ? 0.85 : 0.55) * (0.25 + 0.75 * introP);
     ctx.drawImage(aurC, 0, 0, aw, ah, -W * 0.03, H * 0.01, W * 1.06, H * 0.44);
     ctx.globalAlpha = 1;
   }
@@ -421,6 +440,7 @@
     ctx.fillStyle = bg.sky;
     ctx.fillRect(0, 0, W, H);
     drawAurora(W, H, time);
+    ctx.globalAlpha = 1;
     for (var i = 0; i < bg.ridge.length; i++) {
       ctx.fillStyle = bg.ridge[i].color;
       ctx.fill(bg.ridge[i].path);
@@ -441,7 +461,7 @@
   function buildOrnaments() {
     orn.length = 0;
     if (!V2) return;
-    var n = 42, colors = ['#ff6b6b', '#ffd166', '#6ee7b7', '#a78bfa', '#f472b6', '#ffffff', '#7dd3fc'];
+    var n = 46, colors = ['#ff5f9e', '#ffb3d9', '#ffd166', '#ff8fb1', '#c084fc', '#ffffff', '#ffd6e8'];
     for (var i = 0; i < n; i++) {
       var h = Math.pow(0.06 + Math.random() * 0.88, 1.25);
       var rr = Math.pow(1 - h, 1.1) * 3.05;
@@ -491,10 +511,11 @@
   }
 
   /* ---------------- 树顶星芒 ---------------- */
-  function drawStar(x, y, r, time) {
+  function drawStar(x, y, r, time, alpha) {
     var pulse = 1 + 0.06 * Math.sin(time * 1.6);
     r *= pulse;
     ctx.save();
+    ctx.globalAlpha = alpha == null ? 1 : clamp(alpha, 0, 1);
     ctx.globalCompositeOperation = 'lighter';
     var g = ctx.createRadialGradient(x, y, 0, x, y, r * 5.5);
     g.addColorStop(0, 'rgba(210,240,255,0.55)');
@@ -556,18 +577,52 @@
 
   /* ---------------- 文字 ---------------- */
   function drawText(W, H) {
+    var appear = clamp((introP - 0.45) / 0.55, 0, 1);
+    if (appear <= 0.001) return;
     var small = W < 560;
-    var fs = Math.max(17, Math.min(W * 0.042, 46));
-    var x = Math.round(W * (small ? 0.08 : 0.06));
-    var y = Math.round(H * (small ? 0.84 : 0.64));
+
+    // 左下角签名
+    var fs = Math.max(16, Math.min(W * 0.042, 44));
     ctx.save();
+    ctx.globalAlpha = appear * 0.95;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.font = 'italic ' + fs + 'px "Monotype Corsiva","Segoe Script","Brush Script MT","Snell Roundhand",cursive';
-    ctx.shadowColor = 'rgba(150,205,255,0.7)';
+    ctx.shadowColor = 'rgba(255,150,205,0.75)';
     ctx.shadowBlur = 16;
     ctx.fillStyle = 'rgba(255,255,255,0.95)';
-    ctx.fillText('a cong zhizuo', x, y);
+    ctx.fillText('a cong zhizuo', Math.round(W * (small ? 0.07 : 0.055)), Math.round(H * (small ? 0.80 : 0.62)));
+    ctx.restore();
+
+    // 最底下：圣诞快乐呀冬冬（粉色）
+    var big = Math.round(clamp(H * (small ? 0.072 : 0.078), 24, 92));
+    var txt = '圣诞快乐呀冬冬';
+    var fam = '"STXingkai","华文行楷","KaiTi","楷体","Microsoft YaHei",serif';
+    ctx.save();
+    ctx.globalAlpha = appear;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = '600 ' + big + 'px ' + fam;
+    var tw = ctx.measureText(txt).width;
+    var maxW = W * (small ? 0.92 : 0.78);
+    if (tw > maxW) {
+      big = Math.max(16, Math.floor(big * maxW / tw));
+      ctx.font = '600 ' + big + 'px ' + fam;
+    }
+    var ty = Math.round(H - clamp(H * (small ? 0.085 : 0.07), 44, 96));
+    var pg = ctx.createLinearGradient(0, ty - big * 1.1, 0, ty + big * 0.28);
+    pg.addColorStop(0, '#ffd9ec');
+    pg.addColorStop(0.45, '#ff9dd0');
+    pg.addColorStop(1, '#ff5fa8');
+    ctx.shadowColor = 'rgba(255,95,168,0.85)';
+    ctx.shadowBlur = Math.round(big * 0.55);
+    ctx.fillStyle = pg;
+    ctx.fillText(txt, W * 0.5, ty);
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = 'transparent';
+    ctx.globalAlpha = appear * 0.55;
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fillText(txt, W * 0.5, ty - 1);
     ctx.restore();
   }
 
